@@ -1,69 +1,294 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import React, { useState, useEffect } from "react";
+import Navbar from "@/components/portfolio/Navbar";
+import HeroSection from "@/components/portfolio/HeroSection";
+import CredibilityStrip from "@/components/portfolio/CredibilityStrip";
+import AboutSection from "@/components/portfolio/AboutSection";
+import SkillsSection from "@/components/portfolio/SkillsSection";
+import ProjectsSection from "@/components/portfolio/ProjectsSection";
+import AchievementsSection from "@/components/portfolio/AchievementsSection";
+import ExperienceSection from "@/components/portfolio/ExperienceSection";
+import ContactSection from "@/components/portfolio/ContactSection";
+import Footer from "@/components/portfolio/Footer";
+import ResumeModal from "@/components/portfolio/ResumeModal";
+import CommandPalette from "@/components/portfolio/CommandPalette";
+import { Sparkles, Layers, ArrowRight, X } from "lucide-react";
+
+import {
+  fetchProfile,
+  fetchProjects,
+  fetchSkills,
+  fetchAchievements,
+  fetchExperiences,
+  fetchSettings,
+} from "@/lib/data/portfolioStore";
+import {
+  Profile,
+  Project,
+  Skill,
+  Achievement,
+  Experience,
+  SiteSettings,
+} from "@/types/portfolio";
+import {
+  initialProfile,
+  initialProjects,
+  initialSkills,
+  initialAchievements,
+  initialExperiences,
+  initialSiteSettings,
+} from "@/lib/data/seed";
+
+export type SectionStage =
+  | "hero"
+  | "about"
+  | "skills"
+  | "projects"
+  | "achievements"
+  | "experience"
+  | "contact";
+
+export default function PublicPortfolioPage() {
+  const [profile, setProfile] = useState<Profile>(initialProfile);
+  const [projects, setProjects] = useState<Project[]>(initialProjects);
+  const [skills, setSkills] = useState<Skill[]>(initialSkills);
+  const [achievements, setAchievements] = useState<Achievement[]>(initialAchievements);
+  const [experiences, setExperiences] = useState<Experience[]>(initialExperiences);
+  const [settings, setSettings] = useState<SiteSettings>(initialSiteSettings);
+
+  // Guided Step-by-Step State (Item 4 in feedback)
+  const [activeStage, setActiveStage] = useState<SectionStage>("hero");
+  const [viewAllMode, setViewAllMode] = useState<boolean>(false);
+
+  const [resumeModalOpen, setResumeModalOpen] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+
+  const loadData = async () => {
+    try {
+      const [p, projs, sks, achs, exps, stt] = await Promise.all([
+        fetchProfile(),
+        fetchProjects(),
+        fetchSkills(),
+        fetchAchievements(),
+        fetchExperiences(),
+        fetchSettings(),
+      ]);
+      setProfile(p);
+      setProjects(projs);
+      setSkills(sks);
+      setAchievements(achs);
+      setExperiences(exps);
+      setSettings(stt);
+    } catch (err) {
+      console.warn("Portfolio data loading error:", err);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+
+    const handleDataUpdate = () => {
+      loadData();
+    };
+
+    window.addEventListener("portfolio_data_updated", handleDataUpdate);
+    return () => window.removeEventListener("portfolio_data_updated", handleDataUpdate);
+  }, []);
+
+  const goToStage = (stage: SectionStage) => {
+    setActiveStage(stage);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const stages: { id: SectionStage; label: string; num: string }[] = [
+    { id: "hero", label: "Home", num: "01" },
+    { id: "about", label: "About", num: "02" },
+    { id: "skills", label: "Skills", num: "03" },
+    { id: "projects", label: "Projects", num: "04" },
+    { id: "achievements", label: "Awards", num: "05" },
+    { id: "experience", label: "Experience", num: "06" },
+    { id: "contact", label: "Contact", num: "07" },
+  ];
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+    <div className="min-h-screen bg-[#030305] text-[#ededef] selection:bg-cyan-500/30 selection:text-cyan-200 flex flex-col justify-between">
+      {/* 
+        Item 1 in feedback: Notice the blue banner has been completely removed
+        from the top of the header, keeping the top navigation pristine and sleek.
+      */}
+
+      {/* Sticky Navigation */}
+      <Navbar
+        profile={profile}
+        activeSection={activeStage}
+        onSelectSection={(secId) => goToStage(secId as SectionStage)}
+        onResumeClick={() => setResumeModalOpen(true)}
+        onCommandPaletteClick={() => setCommandPaletteOpen(true)}
+      />
+      {/* Main Content Area */}
+      <main className="flex-1">
+        {viewAllMode ? (
+          /* All-in-one scroll view (optional fallback toggle) */
+          <>
+            <HeroSection
+              profile={profile}
+              onGetStarted={() => goToStage("about")}
+              onResumeClick={() => setResumeModalOpen(true)}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+            <CredibilityStrip
+              projects={projects}
+              achievements={achievements}
+              experiences={experiences}
+              skills={skills}
+            />
+            <AboutSection
+              profile={profile}
+              onNext={() => goToStage("skills")}
+              onPrev={() => goToStage("hero")}
+            />
+            <SkillsSection
+              skills={skills}
+              onNext={() => goToStage("projects")}
+              onPrev={() => goToStage("about")}
+            />
+            <ProjectsSection
+              projects={projects}
+              onNext={() => goToStage("achievements")}
+              onPrev={() => goToStage("skills")}
+            />
+            <AchievementsSection
+              achievements={achievements}
+              onNext={() => goToStage("experience")}
+              onPrev={() => goToStage("projects")}
+            />
+            <ExperienceSection
+              experiences={experiences}
+              showFulltimePlaceholder={settings.show_fulltime_section}
+              onNext={() => goToStage("contact")}
+              onPrev={() => goToStage("achievements")}
+            />
+            {settings.enable_contact_form && (
+              <ContactSection
+                profile={profile}
+                onPrev={() => goToStage("experience")}
+                onRestart={() => goToStage("hero")}
+              />
+            )}
+          </>
+        ) : (
+          /* Guided Step-by-Step Section Flow (Item 4 in feedback) */
+          <div className="transition-opacity duration-300 animate-fadeIn">
+            {activeStage === "hero" && (
+              <HeroSection
+                profile={profile}
+                onGetStarted={() => goToStage("about")}
+                onResumeClick={() => setResumeModalOpen(true)}
+              />
+            )}
+
+            {activeStage === "about" && (
+              <div className="pt-24 sm:pt-28">
+                <CredibilityStrip
+                  projects={projects}
+                  achievements={achievements}
+                  experiences={experiences}
+                  skills={skills}
+                  className="mt-4 sm:mt-6 mb-8 sm:mb-10"
+                />
+                <AboutSection
+                  profile={profile}
+                  onNext={() => goToStage("skills")}
+                  onPrev={() => goToStage("hero")}
+                />
+              </div>
+            )}
+
+            {activeStage === "skills" && (
+              <div className="pt-16 sm:pt-20">
+                <SkillsSection
+                  skills={skills}
+                  onNext={() => goToStage("projects")}
+                  onPrev={() => goToStage("about")}
+                />
+              </div>
+            )}
+
+            {activeStage === "projects" && (
+              <div className="pt-16 sm:pt-20">
+                <ProjectsSection
+                  projects={projects}
+                  onNext={() => goToStage("achievements")}
+                  onPrev={() => goToStage("skills")}
+                />
+              </div>
+            )}
+
+            {activeStage === "achievements" && (
+              <div className="pt-16 sm:pt-20">
+                <AchievementsSection
+                  achievements={achievements}
+                  onNext={() => goToStage("experience")}
+                  onPrev={() => goToStage("projects")}
+                />
+              </div>
+            )}
+
+            {activeStage === "experience" && (
+              <div className="pt-16 sm:pt-20">
+                <ExperienceSection
+                  experiences={experiences}
+                  showFulltimePlaceholder={settings.show_fulltime_section}
+                  onNext={() => goToStage("contact")}
+                  onPrev={() => goToStage("achievements")}
+                />
+              </div>
+            )}
+
+            {activeStage === "contact" && (
+              <div className="pt-16 sm:pt-20">
+                {settings.enable_contact_form && (
+                  <ContactSection
+                    profile={profile}
+                    onPrev={() => goToStage("experience")}
+                    onRestart={() => goToStage("hero")}
+                  />
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </main>
+
+      {/* Footer */}
+      <Footer profile={profile} />
+
+      {/* View Mode Toggle Pill (Guided Journey vs All-in-One Scroll) */}
+      <div className="fixed bottom-4 right-4 z-40">
+        <button
+          onClick={() => setViewAllMode(!viewAllMode)}
+          type="button"
+          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.1] text-[11px] font-mono text-zinc-400 hover:text-cyan-300 backdrop-blur-md transition-all shadow-lg shadow-black/50 cursor-pointer"
+          title="Toggle view mode"
+        >
+          <Layers className="w-3 h-3 text-cyan-400" />
+          <span>{viewAllMode ? "Switch to Step Flow" : "View All Sections"}</span>
+        </button>
+      </div>
+
+      {/* Modals & Command Palette */}
+      <ResumeModal
+        isOpen={resumeModalOpen}
+        onClose={() => setResumeModalOpen(false)}
+        profile={profile}
+      />
+
+      <CommandPalette
+        isOpen={commandPaletteOpen}
+        onClose={() => setCommandPaletteOpen(false)}
+        profile={profile}
+        onResumeClick={() => setResumeModalOpen(true)}
+      />
     </div>
   );
 }
